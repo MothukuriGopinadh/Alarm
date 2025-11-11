@@ -22,6 +22,10 @@ const enableStatus = document.getElementById('enableStatus')
 const webcamBtn = document.getElementById('webcamBtn')
 const webcamStatus = document.getElementById('webcamStatus')
 const webcamVideo = document.getElementById('webcamVideo')
+const confettiCanvas = document.getElementById('confettiCanvas')
+let confettiCtx = null
+let confettiParticles = []
+let confettiRunning = false
 
 let audioUnlocked = false
 let motionGranted = false
@@ -128,6 +132,13 @@ cancelBtn.addEventListener('click', ()=>{
 
 simulateBtn.addEventListener('click', ()=>{
   // start alarm in simulate mode immediately
+  // ensure we have a goal set (use the input value if not scheduled)
+  const goal = parseInt(stepGoalInput.value||'8',10)
+  scheduledGoal = goal
+  // mark a pseudo scheduled time so UI functions work as expected
+  scheduledTime = Date.now()
+  saveScheduled(scheduledTime, scheduledGoal)
+  updateScheduledUI()
   startAlarm(true)
 })
 
@@ -139,6 +150,8 @@ stepMock.addEventListener('click', ()=>{
 function startAlarm(simulate){
   alarmActive = true
   stepsSinceStart = 0
+  // mark UI for alarm active state (CSS animation)
+  document.body.classList.add('alarm-active')
   alarmState.textContent = 'ALARM — Walk to stop'
   updateRemaining()
   startSound()
@@ -166,6 +179,10 @@ function stopAlarm(){
   stopSound()
   stopVibrate()
   stopDeviceMotion()
+  // remove UI alarm indicator
+  document.body.classList.remove('alarm-active')
+  // stop confetti after a short while
+  stopConfetti()
   // clear persisted scheduled alarm if any
   scheduledTime = null; scheduledGoal = null; clearScheduled(); updateScheduledUI()
 }
@@ -177,10 +194,103 @@ function updateRemaining(){
 }
 
 function addStep(){
+  // Only count steps while the alarm is active
+  if (!alarmActive) return
+
+  // Ensure we have a goal to compare against; fallback to input value
+  const goal = (typeof scheduledGoal === 'number' && !isNaN(scheduledGoal)) ? scheduledGoal : parseInt(stepGoalInput.value||'8',10)
   stepsSinceStart++
+
+  // Update UI immediately after counting a step
   updateRemaining()
-  if (stepsSinceStart >= scheduledGoal) stopAlarm()
+  // animate remaining counter briefly
+  try {
+    remainingDiv.classList.remove('step-tick')
+    // trigger reflow
+    void remainingDiv.offsetWidth
+    remainingDiv.classList.add('step-tick')
+  } catch(e) {}
+
+  // Only stop when we've reached or exceeded the goal
+  if (stepsSinceStart >= goal) {
+    // celebrate: launch confetti then stop alarm after a short delay
+    launchConfetti()
+    setTimeout(()=> stopAlarm(), 300)
+  }
 }
+
+/* ---------- Confetti: small canvas particle system ---------- */
+function ensureConfettiCanvas(){
+  if (!confettiCanvas) return false
+  if (!confettiCtx) {
+    confettiCanvas.width = window.innerWidth
+    confettiCanvas.height = window.innerHeight
+    confettiCtx = confettiCanvas.getContext('2d')
+  }
+  return true
+}
+
+function launchConfetti(){
+  if (!ensureConfettiCanvas()) return
+  confettiCanvas.style.display = 'block'
+  confettiParticles = []
+  const count = 45
+  for (let i=0;i<count;i++){
+    confettiParticles.push({
+      x: Math.random()*confettiCanvas.width,
+      y: -10 - Math.random()*200,
+      vx: (Math.random()-0.5)*5,
+      vy: 2 + Math.random()*6,
+      size: 6 + Math.random()*8,
+      color: ['#f97316','#60a5fa','#34d399','#f472b6','#facc15'][Math.floor(Math.random()*5)],
+      rot: Math.random()*360,
+      spin: (Math.random()-0.5)*0.3
+    })
+  }
+  if (!confettiRunning) {
+    confettiRunning = true
+    requestAnimationFrame(confettiLoop)
+  }
+  // auto-stop after ~3s
+  setTimeout(()=> stopConfetti(), 3200)
+}
+
+function confettiLoop(){
+  if (!confettiRunning) return
+  confettiCtx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height)
+  for (let p of confettiParticles){
+    p.x += p.vx
+    p.y += p.vy
+    p.vy += 0.12
+    p.rot += p.spin
+    confettiCtx.save()
+    confettiCtx.translate(p.x, p.y)
+    confettiCtx.rotate(p.rot)
+    confettiCtx.fillStyle = p.color
+    confettiCtx.fillRect(-p.size/2, -p.size/2, p.size, p.size)
+    confettiCtx.restore()
+  }
+  confettiParticles = confettiParticles.filter(p => p.y < confettiCanvas.height + 40)
+  if (confettiParticles.length===0) {
+    confettiRunning = false
+    confettiCanvas.style.display = 'none'
+    return
+  }
+  requestAnimationFrame(confettiLoop)
+}
+
+function stopConfetti(){
+  confettiRunning = false
+  if (confettiCtx) confettiCtx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height)
+  if (confettiCanvas) confettiCanvas.style.display = 'none'
+}
+
+// keep canvas sized on resize
+window.addEventListener('resize', ()=>{
+  if (!confettiCanvas) return
+  confettiCanvas.width = window.innerWidth
+  confettiCanvas.height = window.innerHeight
+})
 
 // Sound: prefer user-selected audio (file or URL), fallback to WebAudio oscillator
 function startSound(){

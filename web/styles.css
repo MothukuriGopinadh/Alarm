@@ -1,17 +1,61 @@
-*{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial}
-body{background:#f6f8fb;color:#0b1220;display:flex;align-items:flex-start;justify-content:center;padding:24px}
-main{width:420px;background:#fff;border-radius:12px;padding:20px;box-shadow:0 6px 18px rgba(10,20,40,0.08)}
-h1{margin:0 0 12px}
+/* Base style */
+*{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial}
+:root{
+	--bg:#0f1724; /* deep background */
+	--card:#0b1220; /* card deep */
+	--muted:#94a3b8;
+	--accent:#2563eb;
+	--accent-2:#7c3aed;
+	--success:#16a34a;
+	--danger:#ef4444;
+}
+body{background:linear-gradient(180deg,#071025 0%, #0b1220 60%);color:#e6eef8;display:flex;align-items:flex-start;justify-content:center;padding:36px;min-height:100vh}
+main{width:460px;background:linear-gradient(180deg,rgba(255,255,255,0.03), rgba(255,255,255,0.02));border-radius:14px;padding:22px;box-shadow:0 8px 30px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+h1{margin:0 0 14px;font-size:20px;letter-spacing:0.2px}
 .control label{display:block;margin:8px 0}
-.control input[type=time],.control input[type=number]{width:100%;padding:8px;border:1px solid #dbe3ee;border-radius:6px}
-.buttons{display:flex;gap:8px;margin-top:12px}
-button{background:#2563eb;color:#fff;border:none;padding:10px 12px;border-radius:8px;cursor:pointer}
-button[disabled]{opacity:0.5}
-#scheduled{margin-top:12px;color:#374151}
+.control input[type=time],.control input[type=number]{width:100%;padding:10px;border:1px solid rgba(255,255,255,0.06);background:transparent;border-radius:8px;color:var(--muted)}
+.buttons{display:flex;gap:10px;margin-top:12px}
+button{background:linear-gradient(180deg,var(--accent), #1d4ed8);color:#fff;border:none;padding:10px 12px;border-radius:10px;cursor:pointer;box-shadow:0 6px 14px rgba(37,99,235,0.12);transition:transform .14s ease, box-shadow .14s ease}
+button:hover{transform:translateY(-3px);box-shadow:0 10px 20px rgba(37,99,235,0.14)}
+button.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);box-shadow:none}
+button.ghost{background:transparent;color:var(--muted)}
+button[disabled]{opacity:0.5;transform:none}
+#scheduled{margin-top:12px;color:var(--muted);font-size:13px}
 .status{margin-top:18px}
-#remaining.big{font-size:40px;font-weight:700;margin:8px 0}
-.note{font-size:12px;color:#6b7280;margin-top:14px}
+#remaining.big{font-size:44px;font-weight:800;margin:8px 0;color:#fff;transition:transform .18s ease, color .18s ease}
+.note{font-size:12px;color:var(--muted);margin-top:14px}
 .simulate-controls{margin-top:8px}
-#sensorStatus{color:#6b7280;margin-top:6px}
+#sensorStatus{color:var(--muted);margin-top:6px}
 label input[type=range]{width:100%}
-.calib-led{display:inline-block;width:10px;height:10px;border-radius:50%;background:#f43f5e;margin-left:8px}
+.calib-led{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--danger);margin-left:8px}
+
+/* Alarm active pulse */
+.alarm-active #remaining.big{animation:alarm-pulse 1s infinite}
+@keyframes alarm-pulse{
+	0%{transform:scale(1);color: #fff}
+	50%{transform:scale(1.06);color: var(--accent-2)}
+	100%{transform:scale(1);color:#fff}
+}
+
+/* step pulse when a step is added */
+.step-tick{animation:step-tick 360ms ease}
+@keyframes step-tick{
+	0%{transform:scale(1);filter:brightness(1)}
+	40%{transform:scale(1.12);filter:brightness(1.05)}
+	100%{transform:scale(1);filter:brightness(1)}
+}
+
+/* buttons small bounce */
+.buttons button{font-weight:600}
+
+/* webcam/video/card tweaks */
+#webcamVideo{border-radius:8px;box-shadow:0 8px 20px rgba(2,6,23,0.5)}
+
+/* confetti canvas sits full-viewport */
+#confettiCanvas{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none}
+
+/* responsive */
+@media (max-width:520px){
+	main{width:92vw;padding:16px}
+	#remaining.big{font-size:36px}
+}
